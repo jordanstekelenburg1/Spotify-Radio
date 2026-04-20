@@ -1,0 +1,91 @@
+# Spotify Radio Recommender System (Google Colab)
+
+## 1. Install & Imports
+
+```python
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics.pairwise import cosine_similarity
+```
+
+## 2. Create / Load Dataset
+
+```python
+np.random.seed(42)
+n=200
+
+df = pd.DataFrame({
+    'track_name':[f'song_{i}' for i in range(n)],
+    'artist':[f'artist_{i%20}' for i in range(n)],
+    'danceability':np.random.rand(n),
+    'energy':np.random.rand(n),
+    'tempo':np.random.randint(60,180,n),
+    'valence':np.random.rand(n),
+    'acousticness':np.random.rand(n)
+})
+
+df.head()
+```
+
+## 3. Preprocessing
+
+```python
+features=['danceability','energy','tempo','valence','acousticness']
+X=df[features]
+scaler=StandardScaler()
+X_scaled=scaler.fit_transform(X)
+```
+
+## 4. Cosine Similarity Recommender
+
+```python
+similarity=cosine_similarity(X_scaled)
+
+def recommend(song_index,n=5):
+    scores=list(enumerate(similarity[song_index]))
+    scores=sorted(scores,key=lambda x:x[1],reverse=True)
+    top=scores[1:n+1]
+    return df.iloc[[i[0] for i in top]][['track_name','artist']]
+
+recommend(0)
+```
+
+## 5. Context-aware Recommendations
+
+```python
+def contextual_recommend(song_index,time='evening'):
+    recs=recommend(song_index,10)
+    if time=='morning':
+        return recs.sort_values('track_name')
+    return recs
+
+contextual_recommend(0)
+```
+
+## 6. Feedback Learning Simulation
+
+```python
+liked=[1,4,7]
+liked_features=df.iloc[liked][features].mean()
+
+dist=((df[features]-liked_features)**2).sum(axis=1)
+df.iloc[dist.argsort()[:5]][['track_name','artist']]
+```
+
+## 7. Visualizations
+
+```python
+plt.hist(df['energy'])
+plt.title('Energy Distribution')
+plt.show()
+
+plt.hist(df['valence'])
+plt.title('Valence Distribution')
+plt.show()
+```
+
+## 8. Conclusion
+
+This notebook reconstructs a simplified Spotify Radio system using cosine similarity, contextual recommendations, and adaptive learning.
